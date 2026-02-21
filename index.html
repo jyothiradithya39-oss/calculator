@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rock Paper Scissors — Play vs Computer</title>
+  <style>
+    :root{
+      --bg1: #0f172a;
+      --bg2: #0b1220;
+      --card: #0f172a;
+      --accent: #60a5fa;
+      --win: #22c55e;
+      --lose: #ef4444;
+      --muted: #9aa4b2;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(160deg,var(--bg1) 0%, #1b263b 100%);
+      color:#e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:760px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:18px;
+      box-shadow: 0 10px 40px rgba(2,6,23,0.7);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+
+    .mode {
+      background:var(--glass);
+      padding:6px 8px;
+      border-radius:8px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .mode label{font-size:13px;color:var(--muted)}
+    .mode input{margin-right:6px}
+
+    main{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+    .card{
+      background: rgba(255,255,255,0.02);
+      border-radius:12px;
+      padding:14px;
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      justify-content:flex-start;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    /* Scoreboard */
+    .scoreboard{display:flex;justify-content:space-between;align-items:center}
+    .score{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:8px;
+      min-width:95px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    }
+    .score .title{font-size:13px;color:var(--muted)}
+    .score .points{font-size:28px;font-weight:700}
+
+    .rounds{font-size:13px;color:var(--muted);text-align:center}
+    .choices{
+      display:flex;
+      justify-content:space-around;
+      gap:8px;
+      margin-top:6px;
+    }
+
+    .btn-choice{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      padding:14px 18px;
+      border-radius:12px;
+      cursor:pointer;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      align-items:center;
+      transition: transform .14s ease, box-shadow .14s ease;
+      user-select:none;
+    }
+    .btn-choice:hover{ transform: translateY(-4px); box-shadow:0 12px 30px rgba(2,6,23,0.5) }
+
+    .btn-choice.disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+    .emoji{font-size:28px}
+    .label{font-size:14px}
+
+    .arena{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+    }
+
+    .hands{
+      display:flex;
+      gap:20px;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+    }
+
+    .player-box{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      align-items:center;
+      min-width:110px;
+      padding:10px;
+      border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    }
+
+    .choice-display{
+      font-size:42px;
+      height:56px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .result{
+      font-size:18px;
+      font-weight:700;
+      min-height:28px;
+    }
+
+    .result.win{color:var(--win)}
+    .result.lose{color:var(--lose)}
+    .result.draw{color:var(--muted)}
+
+    .legend{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+
+    .footer-row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+    .btn{
+      padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600;
+    }
+    .btn.reset{background:#111827;color:#fff;border:1px solid rgba(255,255,255,0.04)}
+    .btn.next{background:var(--accent);color:#06203d;border:0}
+
+    /* highlight winner */
+    .winner{
+      box-shadow: 0 10px 30px rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.2);
+    }
+    .loser{
+      box-shadow: 0 10px 30px rgba(239,68,68,0.06);
+      border:1px solid rgba(239,68,68,0.08);
+      opacity:0.95;
+    }
+
+    /* small screens */
+    @media (max-width:720px){
+      main{grid-template-columns:1fr; gap:12px}
+      .wrap{padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application">
+    <header>
+      <h1>Rock • Paper • Scissors — Play vs Computer</h1>
+
+      <div class="controls">
+        <div class="mode" title="Game mode">
+          <label style="font-size:13px;color:var(--muted);margin-right:8px">Mode</label>
+          <label><input type="radio" name="mode" value="single" checked> Single</label>
+          <label><input type="radio" name="mode" value="bestof"> Best of 5</label>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Left card: Controls & Choices -->
+      <section class="card" aria-label="controls">
+        <div class="scoreboard">
+          <div class="score" aria-live="polite">
+            <div class="title">You</div>
+            <div id="userPoints" class="points">0</div>
+          </div>
+
+          <div class="rounds">
+            <div style="font-size:13px;color:var(--muted)">Rounds</div>
+            <div id="roundCount" style="font-weight:700">0</div>
+            <div style="font-size:12px;color:var(--muted)">First to 3 wins (Best of 5)</div>
+          </div>
+
+          <div class="score" aria-live="polite">
+            <div class="title">Computer</div>
+            <div id="compPoints" class="points">0</div>
+          </div>
+        </div>
+
+        <div class="choices" style="margin-top:12px;">
+          <button class="btn-choice" data-choice="rock" aria-label="Choose rock">
+            <div class="emoji">✊</div>
+            <div class="label">Rock</div>
+          </button>
+
+          <button class="btn-choice" data-choice="paper" aria-label="Choose paper">
+            <div class="emoji">✋</div>
+            <div class="label">Paper</div>
+          </button>
+
+          <button class="btn-choice" data-choice="scissors" aria-label="Choose scissors">
+            <div class="emoji">✌️</div>
+            <div class="label">Scissors</div>
+          </button>
+        </div>
+
+        <div class="legend">Click any choice — computer will play instantly. Toggle "Best of 5" to play a match (first to 3 wins).</div>
+      </section>
+
+      <!-- Right card: Arena / result -->
+      <section class="card arena" aria-live="polite">
+        <div class="hands">
+          <div class="player-box" id="youBox">
+            <div class="choice-display" id="youPick">—</div>
+            <div class="title" style="font-size:13px;color:var(--muted)">You</div>
+          </div>
+
+          <div style="font-size:12px;color:var(--muted);align-self:center">vs</div>
+
+          <div class="player-box" id="compBox">
+            <div class="choice-display" id="compPick">—</div>
+            <div class="title" style="font-size:13px;color:var(--muted)">Computer</div>
+          </div>
+        </div>
+
+        <div id="resultText" class="result draw" aria-live="polite">Make your move!</div>
+
+        <div class="footer-row" style="width:100%;margin-top:6px">
+          <button class="btn reset" id="resetBtn" title="Reset scores and rounds">Reset</button>
+          <button class="btn next" id="nextBtn" style="display:none">Play Again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      // DOM refs
+      const buttons = Array.from(document.querySelectorAll('.btn-choice'));
+      const userPointsEl = document.getElementById('userPoints');
+      const compPointsEl = document.getElementById('compPoints');
+      const roundCountEl = document.getElementById('roundCount');
+      const youPickEl = document.getElementById('youPick');
+      const compPickEl = document.getElementById('compPick');
+      const resultTextEl = document.getElementById('resultText');
+      const resetBtn = document.getElementById('resetBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const modeRadios = Array.from(document.querySelectorAll('input[name="mode"]'));
+
+      // state
+      let userScore = 0;
+      let compScore = 0;
+      let rounds = 0;
+      let gameOver = false;
+      let animationLock = false;
+
+      // config
+      const choices = ['rock','paper','scissors'];
+      const emoji = { rock: '✊', paper: '✋', scissors: '✌️' };
+
+      function getMode(){ return document.querySelector('input[name="mode"]:checked').value; }
+      function targetWins(){ return getMode() === 'bestof' ? 3 : Infinity; } // bestof -> first to 3
+
+      function randChoice(){
+        return choices[Math.floor(Math.random()*choices.length)];
+      }
+
+      function determineWinner(u,c){
+        if(u === c) return 'draw';
+        if((u==='rock' && c==='scissors') || (u==='paper' && c==='rock') || (u==='scissors' && c==='paper')) return 'user';
+        return 'computer';
+      }
+
+      function disableChoices(val){
+        buttons.forEach(b => {
+          if(val) b.classList.add('disabled');
+          else b.classList.remove('disabled');
+        });
+      }
+
+      function updateScoreboard(){
+        userPointsEl.textContent = userScore;
+        compPointsEl.textContent = compScore;
+        roundCountEl.textContent = rounds;
+      }
+
+      function showRound(uChoice, cChoice, winner){
+        // show picks
+        youPickEl.textContent = emoji[uChoice] || '—';
+        compPickEl.textContent = emoji[cChoice] || '—';
+
+        // clear winner classes
+        document.getElementById('youBox').classList.remove('winner','loser');
+        document.getElementById('compBox').classList.remove('winner','loser');
+
+        resultTextEl.classList.remove('win','lose','draw');
+
+        if(winner === 'draw'){
+          resultTextEl.textContent = `It's a Draw! Both chose ${capitalize(uChoice)} 🤝`;
+          resultTextEl.classList.add('draw');
+        } else if (winner === 'user'){
+          resultTextEl.textContent = `You Win! ${capitalize(uChoice)} beats ${capitalize(cChoice)} 🎉`;
+          resultTextEl.classList.add('win');
+          document.getElementById('youBox').classList.add('winner');
+          document.getElementById('compBox').classList.add('loser');
+        } else {
+          resultTextEl.textContent = `You Lose! ${capitalize(cChoice)} beats ${capitalize(uChoice)} 😢`;
+          resultTextEl.classList.add('lose');
+          document.getElementById('compBox').classList.add('winner');
+          document.getElementById('youBox').classList.add('loser');
+        }
+      }
+
+      function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+      function playRound(uChoice){
+        if(gameOver || animationLock) return;
+        animationLock = true;
+        disableChoices(true);
+
+        const cChoice = randChoice();
+        const winner = determineWinner(uChoice,cChoice);
+        rounds++;
+
+        if(winner === 'user') userScore++;
+        else if (winner === 'computer') compScore++;
+
+        updateScoreboard();
+        showRound(uChoice, cChoice, winner);
+
+        // if best of 5 and someone reached target -> game over
+        if(userScore >= targetWins() || compScore >= targetWins()){
+          gameOver = true;
+          setTimeout(() => {
+            if(userScore > compScore){
+              resultTextEl.textContent = `Match Over — You win the match ${userScore} : ${compScore} 🏆`;
+              resultTextEl.classList.remove('lose','draw'); resultTextEl.classList.add('win');
+            } else if (compScore > userScore){
+              resultTextEl.textContent = `Match Over — Computer wins the match ${compScore} : ${userScore} 🤖`;
+              resultTextEl.classList.remove('win','draw'); resultTextEl.classList.add('lose');
+            } else {
+              resultTextEl.textContent = `Match Over — It's a tie ${userScore} : ${compScore}`;
+              resultTextEl.classList.remove('win','lose'); resultTextEl.classList.add('draw');
+            }
+            nextBtn.style.display = 'inline-block';
+            disableChoices(true);
+            animationLock = false;
+          }, 700);
+        } else {
+          // not match-over: allow next after short delay
+          setTimeout(() => {
+            disableChoices(false);
+            animationLock = false;
+          }, 700);
+        }
+      }
+
+      // wire events
+      buttons.forEach(b => {
+        b.addEventListener('click', () => {
+          const choice = b.dataset.choice;
+          playRound(choice);
+        });
+      });
+
+      resetBtn.addEventListener('click', () => {
+        userScore = 0; compScore = 0; rounds = 0; gameOver = false;
+        updateScoreboard();
+        youPickEl.textContent = '—'; compPickEl.textContent = '—';
+        resultTextEl.textContent = 'Make your move!';
+        resultTextEl.classList.remove('win','lose','draw');
+        document.getElementById('youBox').classList.remove('winner','loser');
+        document.getElementById('compBox').classList.remove('winner','loser');
+        nextBtn.style.display = 'none';
+        disableChoices(false);
+      });
+
+      nextBtn.addEventListener('click', () => {
+        // start a new match but keep mode same
+        userScore = 0; compScore = 0; rounds = 0; gameOver = false;
+        updateScoreboard();
+        youPickEl.textContent = '—'; compPickEl.textContent = '—';
+        resultTextEl.textContent = 'New match — make your move!';
+        resultTextEl.classList.remove('win','lose','draw');
+        document.getElementById('youBox').classList.remove('winner','loser');
+        document.getElementById('compBox').classList.remove('winner','loser');
+        nextBtn.style.display = 'none';
+        disableChoices(false);
+      });
+
+      // mode change resets scores (makes sense)
+      modeRadios.forEach(r => r.addEventListener('change', () => {
+        userScore = 0; compScore = 0; rounds = 0; gameOver = false;
+        updateScoreboard();
+        youPickEl.textContent = '—'; compPickEl.textContent = '—';
+        resultTextEl.textContent = 'Mode changed — make your move!';
+        resultTextEl.classList.remove('win','lose','draw');
+        document.getElementById('youBox').classList.remove('winner','loser');
+        document.getElementById('compBox').classList.remove('winner','loser');
+        nextBtn.style.display = 'none';
+        disableChoices(false);
+      }));
+
+      // initial UI
+      updateScoreboard();
+    })();
+  </script>
+</body>
+</html>
